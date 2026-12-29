@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "terminal.h"
+#include "../settings/app-preferences.h"
 #include <signal.h>
 #include <string.h>
 
@@ -798,17 +799,7 @@ static void font_scale(double factor) {
 }
 
 static void open_preferences(Win *w) {
-    g_autoptr(GError) error = NULL;
-    char *argv[] = {"stillo-settings", "--page", "terminal", NULL};
-    if (!g_spawn_async(NULL, argv, NULL, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, &error)) {
-        GtkWidget *dialog = gtk_message_dialog_new(GTK_WINDOW(w->window), GTK_DIALOG_MODAL, GTK_MESSAGE_INFO,
-                                                   GTK_BUTTONS_CLOSE, "Terminal settings live in Stillo Settings");
-        gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(dialog),
-            "Stillo Settings could not be opened (%s). The options can also be changed with gsettings, under "
-            "org.stillo.terminal.", error->message);
-        gtk_dialog_run(GTK_DIALOG(dialog));
-        gtk_widget_destroy(dialog);
-    }
+    fg_open_preferences(GTK_WINDOW(w->window), TERMINAL, "terminal", "Terminal Settings", fg_terminal_page);
 }
 
 static void next_theme(void) {
@@ -874,7 +865,7 @@ gboolean win_run_action(Win *w, const char *id) {
             vte_terminal_feed_child(p->term, "\x0c", 1); /* Ctrl+L: the shell draws its prompt again */
         }
     } else if (IS("reset")) { if (p) vte_terminal_reset(p->term, TRUE, FALSE); }
-    else if (IS("clipboard-history")) { if (desktop_prefs) fg_history_launch(GTK_WINDOW(w->window), desktop_prefs); }
+    else if (IS("clipboard-history")) { if (clipboard_prefs) fg_history_launch(GTK_WINDOW(w->window), clipboard_prefs); }
     else if (IS("font-bigger")) font_scale(1.1);
     else if (IS("font-smaller")) font_scale(1 / 1.1);
     else if (IS("font-reset")) font_scale(0);
@@ -981,7 +972,7 @@ static gboolean key_pressed(GtkWidget *widget, GdkEventKey *event, Win *w) {
 /* ---- the window ---- */
 
 static void history_changed(Win *w) {
-    g_auto(GStrv) command = desktop_prefs ? fg_history_from_settings(desktop_prefs, NULL) : NULL;
+    g_auto(GStrv) command = clipboard_prefs ? fg_history_from_settings(clipboard_prefs, NULL) : NULL;
     gtk_widget_set_visible(w->history_button, command != NULL);
 }
 
@@ -1206,9 +1197,9 @@ Win *win_new(gboolean saves_session) {
             g_signal_connect(interface_prefs, "changed::color-scheme", G_CALLBACK(prefs_changed), NULL);
             g_signal_connect(interface_prefs, "changed::monospace-font-name", G_CALLBACK(prefs_changed), NULL);
         }
-        if (desktop_prefs) {
-            g_signal_connect(desktop_prefs, "changed::clipboard-history-provider", G_CALLBACK(prefs_changed), NULL);
-            g_signal_connect(desktop_prefs, "changed::clipboard-history-command", G_CALLBACK(prefs_changed), NULL);
+        if (clipboard_prefs && clipboard_prefs != term_prefs) {
+            g_signal_connect(clipboard_prefs, "changed::clipboard-history-provider", G_CALLBACK(prefs_changed), NULL);
+            g_signal_connect(clipboard_prefs, "changed::clipboard-history-command", G_CALLBACK(prefs_changed), NULL);
         }
     }
     windows = g_list_append(windows, w);

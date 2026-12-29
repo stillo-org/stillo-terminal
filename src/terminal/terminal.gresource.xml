@@ -1,0 +1,7 @@
+<gresources>
+  <gresource prefix="/org/stillo/app">
+    <file>gschemas.compiled</file>
+    <file alias="icons/scalable/apps/org.stillo.Terminal.svg">org.stillo.Terminal.svg</file>
+    <file alias="icons/scalable/actions/stillo-terminal-branch-symbolic.svg">stillo-terminal-branch-symbolic.svg</file>
+  </gresource>
+</gresources>

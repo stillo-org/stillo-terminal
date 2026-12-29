@@ -67,7 +67,7 @@ struct Win {
 
 /* ---- main.c: shared state ---- */
 extern GSettings *term_prefs;      /* org.stillo.terminal */
-extern GSettings *desktop_prefs;   /* org.stillo.desktop, or NULL when Stillo's desktop schema is missing */
+extern GSettings *clipboard_prefs;   /* desktop Clipboard on Stillo, terminal preferences elsewhere */
 extern GSettings *interface_prefs; /* org.gnome.desktop.interface */
 extern GtkApplication *term_app;
 extern int term_exit_status;

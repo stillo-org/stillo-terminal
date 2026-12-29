@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "terminal.h"
+#include "../settings/app-preferences.h"
 #include <errno.h>
 #include <signal.h>
 #include <string.h>
@@ -462,8 +463,8 @@ static void copy_uri(GtkMenuItem *item, Pane *p) {
 
 static void direct_paste(GtkCheckMenuItem *item, gpointer data) {
     (void)data;
-    if (desktop_prefs)
-        g_settings_set_boolean(desktop_prefs, "terminal-right-click-paste", gtk_check_menu_item_get_active(item));
+    if (clipboard_prefs)
+        g_settings_set_boolean(clipboard_prefs, "terminal-right-click-paste", gtk_check_menu_item_get_active(item));
 }
 
 static char *uri_at(Pane *p, GdkEvent *event) {
@@ -490,7 +491,7 @@ static void show_menu(Pane *p, GdkEvent *event) {
     }
     menu_item(menu, "_Copy", "copy", p, vte_terminal_get_has_selection(p->term));
     menu_item(menu, "_Paste", "paste", p, TRUE);
-    g_auto(GStrv) history = desktop_prefs ? fg_history_from_settings(desktop_prefs, NULL) : NULL;
+    g_auto(GStrv) history = clipboard_prefs ? fg_history_from_settings(clipboard_prefs, NULL) : NULL;
     if (history) menu_item(menu, "Clipboard _History", "clipboard-history", p, TRUE);
     menu_item(menu, "Select _All", "select-all", p, TRUE);
     gtk_menu_shell_append(GTK_MENU_SHELL(menu), gtk_separator_menu_item_new());
@@ -507,11 +508,11 @@ static void show_menu(Pane *p, GdkEvent *event) {
         if (g_object_get_data(l->data, "stillo-action"))
             g_signal_connect(l->data, "activate", G_CALLBACK(run_menu_action), NULL);
     g_list_free(items);
-    if (desktop_prefs) {
+    if (clipboard_prefs) {
         gtk_menu_shell_append(GTK_MENU_SHELL(menu), gtk_separator_menu_item_new());
         GtkWidget *mode = gtk_check_menu_item_new_with_label("Paste on Right-Click");
         gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(mode),
-                                       g_settings_get_boolean(desktop_prefs, "terminal-right-click-paste"));
+                                       g_settings_get_boolean(clipboard_prefs, "terminal-right-click-paste"));
         g_signal_connect(mode, "toggled", G_CALLBACK(direct_paste), NULL);
         gtk_menu_shell_append(GTK_MENU_SHELL(menu), mode);
     }
@@ -535,7 +536,7 @@ static gboolean clicked(GtkWidget *widget, GdkEventButton *event, Pane *p) {
     }
     if (event->button != GDK_BUTTON_SECONDARY) return FALSE;
     gtk_widget_grab_focus(GTK_WIDGET(p->term));
-    if (desktop_prefs && g_settings_get_boolean(desktop_prefs, "terminal-right-click-paste") &&
+    if (clipboard_prefs && g_settings_get_boolean(clipboard_prefs, "terminal-right-click-paste") &&
         !(event->state & GDK_SHIFT_MASK))
         pane_paste(p);
     else show_menu(p, (GdkEvent *)event);
@@ -564,12 +565,14 @@ static void spawn(Pane *p) {
     g_object_set_data(G_OBJECT(p->frame), "stillo-spawned", GINT_TO_POINTER(1));
     char **argv = g_object_get_data(G_OBJECT(p->frame), "stillo-argv");
     const char *dir = g_object_get_data(G_OBJECT(p->frame), "stillo-dir");
-    g_auto(GStrv) env = g_get_environ();
+    g_auto(GStrv) env = fg_host_environment();
+    GSpawnFlags flags = G_SPAWN_SEARCH_PATH;
+    if (g_getenv("STILLO_PORTABLE_ROOT")) flags |= VTE_SPAWN_NO_PARENT_ENVV;
     env = g_environ_setenv(env, "TERM_PROGRAM", "stillo-terminal", TRUE);
     env = g_environ_setenv(env, "COLORTERM", "truecolor", TRUE);
     GWeakRef *ref = g_new0(GWeakRef, 1);
     g_weak_ref_init(ref, p->frame);
-    vte_terminal_spawn_async(p->term, VTE_PTY_DEFAULT, dir, argv, env, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, -1, NULL,
+    vte_terminal_spawn_async(p->term, VTE_PTY_DEFAULT, dir, argv, env, flags, NULL, NULL, NULL, -1, NULL,
                              spawned, ref);
 }
 

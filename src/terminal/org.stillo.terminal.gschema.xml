@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Stillo Terminal. Edited in Stillo Settings > Terminal; the terminal applies changes at once. -->
+<!-- Stillo Terminal. Shared by Terminal and Stillo Settings. -->
 <schemalist>
   <schema id="org.stillo.terminal" path="/org/stillo/terminal/">
     <key name="theme" type="s">
@@ -80,6 +80,18 @@
     <key name="notify-long-commands" type="b">
       <default>true</default>
       <summary>Notify when a command that ran 10 seconds or longer finishes while you look elsewhere</summary>
+    </key>
+    <!-- Outside Stillo these replace the Clipboard page's org.stillo.desktop keys. -->
+    <key name="terminal-right-click-paste" type="b"><default>false</default>
+      <summary>Paste on right-click</summary>
+    </key>
+    <key name="clipboard-history-provider" type="s">
+      <choices><choice value="auto"/><choice value="disabled"/><choice value="gpaste"/><choice value="copyq"/><choice value="custom"/></choices>
+      <default>'auto'</default>
+      <summary>Clipboard history provider</summary>
+    </key>
+    <key name="clipboard-history-command" type="as"><default>[]</default>
+      <summary>Custom clipboard history command and arguments</summary>
     </key>
     <key name="copy-on-select" type="b">
       <default>false</default>

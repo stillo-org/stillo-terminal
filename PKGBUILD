@@ -7,10 +7,10 @@ pkgdesc='Stillo Terminal: tabs, splits, layouts, an overview of tabs and panes, 
 arch=('x86_64')
 url='https://stillo.org'
 license=('Apache-2.0')
-depends=(gtk3 'vte3>=0.78' glib2 wayland)
+depends=(gtk3 'vte3>=0.78' glib2 fontconfig wayland)
 makedepends=(meson ninja pkgconf gtk3 vte3 wayland)
 optdepends=(
-  'stillo: Settings > Terminal, and the clipboard history button'
+  'stillo: integrated Terminal and Clipboard settings in a Stillo session'
   'inter-font: the font of the window around the text'
 )
 options=(!debug)
